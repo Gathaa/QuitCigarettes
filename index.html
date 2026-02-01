@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smoke-Free Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #151932;
+            --accent-primary: #00d9ff;
+            --accent-secondary: #7c3aed;
+            --text-primary: #e8edf4;
+            --text-secondary: #8b96a8;
+            --success: #10b981;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(0, 217, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(124, 58, 237, 0.05) 0%, transparent 50%);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(255, 255, 255, 0.03) 0px,
+                    transparent 1px,
+                    transparent 2px,
+                    rgba(255, 255, 255, 0.03) 3px
+                );
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cigarette {
+            position: fixed;
+            font-size: 2rem;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.3;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+            }
+        }
+
+        .setup-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 2rem;
+        }
+
+        .setup-screen.hidden {
+            display: none;
+        }
+
+        .setup-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 3rem;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .setup-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+        }
+
+        .setup-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .setup-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-input {
+            width: 100%;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.875rem 1rem;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(0, 217, 255, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            color: white;
+            padding: 1rem;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            margin-bottom: 4rem;
+            animation: slideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 400;
+            line-height: 1.1;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .quit-info {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .edit-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.25rem 0.75rem;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .edit-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 5rem;
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .stat-card:hover {
+            border-color: rgba(0, 217, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .stat-value {
+            font-size: clamp(2.5rem, 5vw, 3.5rem);
+            font-weight: 600;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+            display: block;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .section-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: clamp(1.75rem, 4vw, 2.5rem);
+            margin-bottom: 2.5rem;
+            font-weight: 400;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -0.5rem;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-primary), transparent);
+        }
+
+        .timeline {
+            position: relative;
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, 
+                var(--accent-primary) 0%, 
+                var(--accent-secondary) 50%,
+                transparent 100%
+            );
+        }
+
+        .milestone {
+            position: relative;
+            padding-left: 3rem;
+            margin-bottom: 3rem;
+            animation: slideInLeft 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .milestone:nth-child(1) { animation-delay: 0.1s; }
+        .milestone:nth-child(2) { animation-delay: 0.15s; }
+        .milestone:nth-child(3) { animation-delay: 0.2s; }
+        .milestone:nth-child(4) { animation-delay: 0.25s; }
+        .milestone:nth-child(5) { animation-delay: 0.3s; }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .milestone::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 8px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            border: 3px solid var(--accent-primary);
+            transition: all 0.3s ease;
+        }
+
+        .milestone.achieved::before {
+            background: var(--success);
+            border-color: var(--success);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .milestone-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.75rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .milestone-time {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        .milestone.achieved .milestone-time {
+            color: var(--success);
+        }
+
+        .milestone-countdown {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .milestone.achieved .milestone-countdown {
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .milestone-description {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.9375rem;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--success);
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-left: 1rem;
+        }
+
+        .badge::before {
+            content: '✓';
+            font-size: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1.5rem 1rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .milestone {
+                padding-left: 2rem;
+            }
+
+            .milestone-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .badge {
+                margin-left: 0;
+                margin-top: 0.5rem;
+            }
+
+            .setup-card {
+                padding: 2rem;
+            }
+
+            .setup-title {
+                font-size: 2rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating cigarettes background -->
+    <div id="cigarettes"></div>
+
+    <!-- Setup Screen -->
+    <div class="setup-screen" id="setupScreen">
+        <div class="setup-card">
+            <h2 class="setup-title">Start Your Journey</h2>
+            <p class="setup-subtitle">Enter the date and time you quit smoking to begin tracking your recovery.</p>
+            
+            <form id="setupForm">
+                <div class="form-group">
+                    <label class="form-label" for="quitDate">Quit Date</label>
+                    <input type="date" id="quitDate" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="quitTime">Quit Time</label>
+                    <input type="time" id="quitTime" class="form-input" required>
+                </div>
+                
+                <button type="submit" class="btn">Begin Tracking</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="container" id="mainApp" style="display: none;">
+        <header>
+            <h1>Smoke-Free Journey</h1>
+            <div class="quit-info">
+                <span id="quitInfoText">Started: --</span>
+                <button class="edit-btn" id="editBtn">Edit Date</button>
+            </div>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value" id="days">0</span>
+                <span class="stat-label">Days</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value" id="hours">0</span>
+                <span class="stat-label">Hours</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value" id="minutes">0</span>
+                <span class="stat-label">Minutes</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value" id="seconds">0</span>
+                <span class="stat-label">Seconds</span>
+            </div>
+        </div>
+
+        <h2 class="section-title">Health Recovery Timeline</h2>
+        
+        <div class="timeline" id="timeline">
+            <!-- Milestones will be inserted here -->
+        </div>
+    </div>
+
+    <script>
+        let quitDate = null;
+        let updateInterval = null;
+
+        const milestones = [
+            {
+                minutes: 20,
+                title: '20 Minutes',
+                description: 'Heart rate and blood pressure drop to normal levels.'
+            },
+            {
+                minutes: 12 * 60,
+                title: '12 Hours',
+                description: 'Carbon monoxide level in blood drops to normal.'
+            },
+            {
+                minutes: 24 * 60,
+                title: '24 Hours',
+                description: 'Risk of heart attack begins to decrease.'
+            },
+            {
+                minutes: 48 * 60,
+                title: '48 Hours',
+                description: 'Nerve endings start regrowing. Sense of smell and taste improve.'
+            },
+            {
+                minutes: 72 * 60,
+                title: '3 Days',
+                description: 'Breathing becomes easier. Bronchial tubes begin to relax.'
+            },
+            {
+                minutes: 2 * 7 * 24 * 60,
+                title: '2 Weeks',
+                description: 'Circulation improves and lung function increases up to 30%.'
+            },
+            {
+                minutes: 30 * 24 * 60,
+                title: '1 Month',
+                description: 'Coughing and shortness of breath decrease. Lung function continues to improve.'
+            },
+            {
+                minutes: 90 * 24 * 60,
+                title: '3 Months',
+                description: 'Risk of heart attack drops significantly. Lung function continues to improve.'
+            },
+            {
+                minutes: 180 * 24 * 60,
+                title: '6 Months',
+                description: 'Coughing, sinus congestion, and fatigue decrease. Overall energy increases.'
+            },
+            {
+                minutes: 365 * 24 * 60,
+                title: '1 Year',
+                description: 'Risk of coronary heart disease is cut in half compared to a smoker.'
+            },
+            {
+                minutes: 5 * 365 * 24 * 60,
+                title: '5 Years',
+                description: 'Stroke risk is reduced to that of a non-smoker.'
+            },
+            {
+                minutes: 10 * 365 * 24 * 60,
+                title: '10 Years',
+                description: 'Lung cancer death rate is about half that of a smoker. Risk of other cancers decreases.'
+            },
+            {
+                minutes: 15 * 365 * 24 * 60,
+                title: '15 Years',
+                description: 'Risk of coronary heart disease is the same as a non-smoker.'
+            }
+        ];
+
+        // Create floating cigarettes
+        function createCigarettes() {
+            const container = document.getElementById('cigarettes');
+            const cigaretteEmojis = ['🚬', '🚭'];
+            const numberOfCigarettes = 15;
+
+            for (let i = 0; i < numberOfCigarettes; i++) {
+                const cigarette = document.createElement('div');
+                cigarette.className = 'cigarette';
+                cigarette.textContent = cigaretteEmojis[Math.random() > 0.7 ? 1 : 0];
+                cigarette.style.left = `${Math.random() * 100}%`;
+                cigarette.style.animationDuration = `${15 + Math.random() * 20}s`;
+                cigarette.style.animationDelay = `${Math.random() * 10}s`;
+                cigarette.style.fontSize = `${1 + Math.random() * 1.5}rem`;
+                container.appendChild(cigarette);
+            }
+        }
+
+        function formatCountdown(minutes) {
+            if (minutes < 60) {
+                return `${Math.floor(minutes)}m`;
+            } else if (minutes < 24 * 60) {
+                const hrs = Math.floor(minutes / 60);
+                const mins = Math.floor(minutes % 60);
+                return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+            } else if (minutes < 30 * 24 * 60) {
+                const days = Math.floor(minutes / (24 * 60));
+                const hrs = Math.floor((minutes % (24 * 60)) / 60);
+                return hrs > 0 ? `${days}d ${hrs}h` : `${days}d`;
+            } else if (minutes < 365 * 24 * 60) {
+                const months = Math.floor(minutes / (30 * 24 * 60));
+                const days = Math.floor((minutes % (30 * 24 * 60)) / (24 * 60));
+                return days > 0 ? `${months}mo ${days}d` : `${months}mo`;
+            } else {
+                const years = Math.floor(minutes / (365 * 24 * 60));
+                const months = Math.floor((minutes % (365 * 24 * 60)) / (30 * 24 * 60));
+                return months > 0 ? `${years}y ${months}mo` : `${years}y`;
+            }
+        }
+
+        function updateStats() {
+            if (!quitDate) return;
+
+            const now = new Date();
+            const diff = now - quitDate;
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('days').textContent = days;
+            document.getElementById('hours').textContent = hours;
+            document.getElementById('minutes').textContent = minutes;
+            document.getElementById('seconds').textContent = seconds;
+        }
+
+        function updateTimeline() {
+            if (!quitDate) return;
+
+            const now = new Date();
+            const minutesSinceQuit = (now - quitDate) / (1000 * 60);
+            const timeline = document.getElementById('timeline');
+            
+            timeline.innerHTML = '';
+
+            milestones.forEach(milestone => {
+                const achieved = minutesSinceQuit >= milestone.minutes;
+                const timeRemaining = milestone.minutes - minutesSinceQuit;
+
+                const milestoneDiv = document.createElement('div');
+                milestoneDiv.className = `milestone ${achieved ? 'achieved' : ''}`;
+                
+                let countdownText = '';
+                if (achieved) {
+                    countdownText = `<span class="badge">Achieved</span>`;
+                } else {
+                    countdownText = `<span class="milestone-countdown">in ${formatCountdown(timeRemaining)}</span>`;
+                }
+
+                milestoneDiv.innerHTML = `
+                    <div class="milestone-header">
+                        <span class="milestone-time">${milestone.title}</span>
+                        ${countdownText}
+                    </div>
+                    <p class="milestone-description">${milestone.description}</p>
+                `;
+
+                timeline.appendChild(milestoneDiv);
+            });
+        }
+
+        function formatDate(date) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const month = months[date.getMonth()];
+            const day = date.getDate();
+            const year = date.getFullYear();
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            
+            return `${month} ${day}, ${year} → ${hours}:${minutes}`;
+        }
+
+        function startTracking(date) {
+            quitDate = date;
+            localStorage.setItem('quitDate', date.toISOString());
+            
+            document.getElementById('quitInfoText').textContent = `Started: ${formatDate(date)}`;
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('mainApp').style.display = 'block';
+            
+            updateStats();
+            updateTimeline();
+            
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+            
+            updateInterval = setInterval(() => {
+                updateStats();
+            }, 1000);
+            
+            setInterval(updateTimeline, 60000);
+        }
+
+        // Setup form submission
+        document.getElementById('setupForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const dateValue = document.getElementById('quitDate').value;
+            const timeValue = document.getElementById('quitTime').value;
+            
+            if (dateValue && timeValue) {
+                const combinedDateTime = new Date(`${dateValue}T${timeValue}`);
+                startTracking(combinedDateTime);
+            }
+        });
+
+        // Edit button
+        document.getElementById('editBtn').addEventListener('click', () => {
+            document.getElementById('setupScreen').classList.remove('hidden');
+            document.getElementById('mainApp').style.display = 'none';
+            
+            if (quitDate) {
+                const year = quitDate.getFullYear();
+                const month = (quitDate.getMonth() + 1).toString().padStart(2, '0');
+                const day = quitDate.getDate().toString().padStart(2, '0');
+                const hours = quitDate.getHours().toString().padStart(2, '0');
+                const minutes = quitDate.getMinutes().toString().padStart(2, '0');
+                
+                document.getElementById('quitDate').value = `${year}-${month}-${day}`;
+                document.getElementById('quitTime').value = `${hours}:${minutes}`;
+            }
+        });
+
+        // Initialize
+        createCigarettes();
+
+        // Check for saved quit date
+        const savedQuitDate = localStorage.getItem('quitDate');
+        if (savedQuitDate) {
+            startTracking(new Date(savedQuitDate));
+        } else {
+            // Set default to today at current time
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            
+            document.getElementById('quitDate').value = `${year}-${month}-${day}`;
+            document.getElementById('quitTime').value = `${hours}:${minutes}`;
+        }
+    </script>
+</body>
+</html>
